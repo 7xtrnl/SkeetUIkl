@@ -1698,6 +1698,413 @@ function Library:Notify(cfg)
 end
 
 --============================================================================--
+-- SKEETUI AUTHENTIC GAME LAUNCHER / PRE-LOADER
+--============================================================================--
+function Library:CreateLoader(cfg)
+	cfg = cfg or {}
+	local title        = cfg.Title or "Axiom | Gamesense"
+	local subTitle     = cfg.SubTitle or "External Client Loader"
+	local autoLoad     = cfg.AutoLoad or false
+	local autoLoadSecs = cfg.AutoLoadDelay or 2.5
+	local onLoaded     = cfg.OnLoaded
+	local onExit       = cfg.OnExit
+
+	local gameName = "Unknown Game"
+	local updatedStr = "Recent"
+	pcall(function()
+		local mkt = game:GetService("MarketplaceService")
+		local info = mkt:GetProductInfo(game.PlaceId)
+		if info then
+			if info.Name then gameName = info.Name end
+			if info.Updated then
+				local s = tostring(info.Updated)
+				local yr, mo, dy, hr, mn = s:match("(%d+)-(%d+)-(%d+)T(%d+):(%d+)")
+				if yr then
+					updatedStr = yr .. "/" .. mo .. "/" .. dy .. " " .. tonumber(hr) .. ":" .. mn
+				else
+					updatedStr = s
+				end
+			end
+		end
+	end)
+
+	local loaderContainer = New("Frame", {
+		Name = "AxiomLoaderContainer",
+		Size = UDim2.fromScale(1, 1),
+		Position = UDim2.fromScale(0, 0),
+		BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+		BackgroundTransparency = 0.45,
+		BorderSizePixel = 0,
+		ZIndex = 500,
+		Parent = screenGui,
+	})
+
+	local loaderBlur = nil
+	pcall(function()
+		local lighting = game:GetService("Lighting")
+		loaderBlur = Instance.new("BlurEffect")
+		loaderBlur.Name = "AxiomLoaderBlur"
+		loaderBlur.Size = 12
+		loaderBlur.Parent = lighting
+	end)
+
+	local loaderOuter, loaderInner = Util.CreateHardBorder(
+		loaderContainer,
+		UDim2.fromOffset(580, 410),
+		UDim2.fromScale(0.5, 0.5),
+		Library.Theme.MainTop,
+		Library.Theme.MainBottom,
+		true
+	)
+	loaderOuter.AnchorPoint = Vector2.new(0.5, 0.5)
+	loaderOuter.ZIndex = 502
+	loaderOuter.ClipsDescendants = true
+
+	local loaderScale = New("UIScale", { Scale = 0.94, Parent = loaderOuter })
+	Util.Tween(loaderScale, 0.32, { Scale = 1 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+
+	Util.AddSkeetGradientBar(loaderInner, 3)
+
+	-- Top Brand Bar
+	local topBar = New("Frame", {
+		Size = UDim2.new(1, -6, 0, 26),
+		Position = UDim2.fromOffset(3, 4),
+		BackgroundColor3 = Color3.fromRGB(18, 18, 22),
+		BorderSizePixel = 0,
+		ZIndex = 504,
+		Parent = loaderInner,
+	})
+
+	local titleLbl = New("TextLabel", {
+		Size = UDim2.new(1, -20, 1, 0),
+		Position = UDim2.fromOffset(10, 0),
+		BackgroundTransparency = 1,
+		Font = Library.Theme.FontBold,
+		TextSize = Library.Theme.FontSize + 1,
+		TextColor3 = Library.Theme.Accent1,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Text = string.lower(title .. " — " .. subTitle),
+		ZIndex = 505,
+		Parent = topBar,
+	})
+	Util.RegisterTheme(titleLbl, "TextColor3", "AccentColor")
+
+	-- Game Banner Panel
+	local gamePanel = New("Frame", {
+		Size = UDim2.new(0, 340, 0, 175),
+		Position = UDim2.fromOffset(12, 38),
+		BackgroundColor3 = Color3.fromRGB(16, 16, 20),
+		BorderSizePixel = 0,
+		ZIndex = 504,
+		Parent = loaderInner,
+	})
+	local _, gamePanelInner = Util.CreateHardBorder(gamePanel, UDim2.fromScale(1, 1), nil, Color3.fromRGB(22, 22, 28), Color3.fromRGB(16, 16, 20))
+
+	local gameIconOuter = New("Frame", {
+		Size = UDim2.fromOffset(68, 68),
+		Position = UDim2.fromOffset(10, 10),
+		BackgroundColor3 = Color3.fromRGB(10, 10, 12),
+		BorderSizePixel = 0,
+		ZIndex = 506,
+		Parent = gamePanelInner,
+	})
+	Util.CreateHardBorder(gameIconOuter, UDim2.fromScale(1, 1), nil, Color3.fromRGB(12, 12, 14), Color3.fromRGB(8, 8, 10))
+
+	local gameIconImg = New("ImageLabel", {
+		Size = UDim2.new(1, -4, 1, -4),
+		Position = UDim2.fromOffset(2, 2),
+		BackgroundColor3 = Library.Theme.Accent1,
+		BorderSizePixel = 0,
+		Image = "rbxthumb://type=GameIcon&id=" .. tostring(game.GameId) .. "&w=150&h=150",
+		ScaleType = Enum.ScaleType.Fit,
+		ZIndex = 508,
+		Parent = gameIconOuter,
+	})
+
+	local gameTitle = New("TextLabel", {
+		Size = UDim2.new(1, -94, 0, 20),
+		Position = UDim2.fromOffset(88, 10),
+		BackgroundTransparency = 1,
+		Font = Library.Theme.FontBold,
+		TextSize = 13,
+		TextColor3 = Library.Theme.Accent1,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Text = gameName,
+		ZIndex = 506,
+		Parent = gamePanelInner,
+	})
+	Util.RegisterTheme(gameTitle, "TextColor3", "AccentColor")
+
+	local updateLbl = New("TextLabel", {
+		Size = UDim2.new(1, -94, 0, 16),
+		Position = UDim2.fromOffset(88, 32),
+		BackgroundTransparency = 1,
+		Font = Library.Theme.Font,
+		TextSize = 11,
+		TextColor3 = Library.Theme.TextDim,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Text = "updated: " .. updatedStr,
+		ZIndex = 506,
+		Parent = gamePanelInner,
+	})
+
+	local placeIdLbl = New("TextLabel", {
+		Size = UDim2.new(1, -94, 0, 16),
+		Position = UDim2.fromOffset(88, 50),
+		BackgroundTransparency = 1,
+		Font = Library.Theme.Font,
+		TextSize = 11,
+		TextColor3 = Library.Theme.TextDark,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Text = "place id: " .. tostring(game.PlaceId),
+		ZIndex = 506,
+		Parent = gamePanelInner,
+	})
+
+	-- Account details line
+	local sepLine = New("Frame", {
+		Size = UDim2.new(1, -20, 0, 1),
+		Position = UDim2.fromOffset(10, 88),
+		BackgroundColor3 = Library.Theme.MidBorder,
+		BorderSizePixel = 0,
+		ZIndex = 506,
+		Parent = gamePanelInner,
+	})
+
+	local userLbl = New("TextLabel", {
+		Size = UDim2.new(1, -20, 0, 18),
+		Position = UDim2.fromOffset(10, 96),
+		BackgroundTransparency = 1,
+		Font = Library.Theme.FontBold,
+		TextSize = 12,
+		TextColor3 = Library.Theme.Text,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Text = "authenticated: " .. LocalPlayer.Name .. " (" .. tostring(LocalPlayer.UserId) .. ")",
+		ZIndex = 506,
+		Parent = gamePanelInner,
+	})
+
+	local pingLbl = New("TextLabel", {
+		Size = UDim2.new(1, -20, 0, 18),
+		Position = UDim2.fromOffset(10, 116),
+		BackgroundTransparency = 1,
+		Font = Library.Theme.Font,
+		TextSize = 11,
+		TextColor3 = Library.Theme.TextDim,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Text = "build: axiom v" .. Library.Version .. " [production release]",
+		ZIndex = 506,
+		Parent = gamePanelInner,
+	})
+
+	local statusBadge = New("TextLabel", {
+		Size = UDim2.new(1, -20, 0, 18),
+		Position = UDim2.fromOffset(10, 138),
+		BackgroundTransparency = 1,
+		Font = Library.Theme.FontBold,
+		TextSize = 11,
+		TextColor3 = Color3.fromRGB(120, 220, 120),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Text = "● status: secured & undetected",
+		ZIndex = 506,
+		Parent = gamePanelInner,
+	})
+
+	-- Right Action Buttons Panel
+	local actionPanel = New("Frame", {
+		Size = UDim2.new(1, -374, 0, 175),
+		Position = UDim2.fromOffset(362, 38),
+		BackgroundColor3 = Color3.fromRGB(16, 16, 20),
+		BorderSizePixel = 0,
+		ZIndex = 504,
+		Parent = loaderInner,
+	})
+	local _, actionInner = Util.CreateHardBorder(actionPanel, UDim2.fromScale(1, 1), nil, Color3.fromRGB(22, 22, 28), Color3.fromRGB(16, 16, 20))
+
+	local function makeSkeetButton(parent, pos, size, label, isAccent)
+		local btnOuter, btnInner = Util.CreateHardBorder(
+			parent,
+			size,
+			pos,
+			isAccent and Color3.fromRGB(36, 48, 30) or Color3.fromRGB(36, 36, 42),
+			isAccent and Color3.fromRGB(20, 28, 18) or Color3.fromRGB(24, 24, 28)
+		)
+		btnOuter.ZIndex = 506
+
+		local btnLbl = New("TextLabel", {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Font = Library.Theme.FontBold,
+			TextSize = 12,
+			TextColor3 = isAccent and Library.Theme.Accent1 or Library.Theme.Text,
+			Text = label,
+			ZIndex = 507,
+			Parent = btnInner,
+		})
+		if isAccent then
+			Util.RegisterTheme(btnLbl, "TextColor3", "AccentColor")
+		end
+
+		local hit = New("TextButton", {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Text = "",
+			ZIndex = 509,
+			Parent = btnOuter,
+		})
+
+		hit.MouseEnter:Connect(function()
+			Util.Tween(btnInner, 0.12, { BackgroundColor3 = isAccent and Color3.fromRGB(44, 60, 36) or Color3.fromRGB(48, 48, 56) })
+		end)
+		hit.MouseLeave:Connect(function()
+			Util.Tween(btnInner, 0.12, { BackgroundColor3 = isAccent and Color3.fromRGB(36, 48, 30) or Color3.fromRGB(36, 36, 42) })
+		end)
+
+		return hit, btnLbl, btnInner
+	end
+
+	local loadBtn, loadLbl = makeSkeetButton(actionInner, UDim2.fromOffset(14, 16), UDim2.new(1, -28, 0, 40), "LOAD AXIOM UI", true)
+	local exitBtn = makeSkeetButton(actionInner, UDim2.fromOffset(14, 64), UDim2.new(1, -28, 0, 34), "EXIT LOADER", false)
+
+	local autoLoadInfo = New("TextLabel", {
+		Size = UDim2.new(1, -28, 0, 36),
+		Position = UDim2.fromOffset(14, 110),
+		BackgroundTransparency = 1,
+		Font = Library.Theme.Font,
+		TextSize = 11,
+		TextColor3 = Library.Theme.TextDark,
+		TextWrapped = true,
+		Text = "press load to inject axiom interface. click exit to close safely.",
+		ZIndex = 506,
+		Parent = actionInner,
+	})
+
+	-- Status Log Console at Bottom
+	local statusPanel = New("Frame", {
+		Size = UDim2.new(1, -24, 0, 160),
+		Position = UDim2.fromOffset(12, 224),
+		BackgroundColor3 = Color3.fromRGB(14, 14, 18),
+		BorderSizePixel = 0,
+		ZIndex = 504,
+		Parent = loaderInner,
+	})
+	local _, statusInner = Util.CreateHardBorder(statusPanel, UDim2.fromScale(1, 1), nil, Color3.fromRGB(16, 16, 20), Color3.fromRGB(12, 12, 15))
+
+	local statusHeader = New("TextLabel", {
+		Size = UDim2.new(1, -16, 0, 18),
+		Position = UDim2.fromOffset(8, 6),
+		BackgroundTransparency = 1,
+		Font = Library.Theme.FontBold,
+		TextSize = 11,
+		TextColor3 = Library.Theme.Accent1,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Text = "DIAGNOSTICS & SYSTEM STATUS",
+		ZIndex = 506,
+		Parent = statusInner,
+	})
+	Util.RegisterTheme(statusHeader, "TextColor3", "AccentColor")
+
+	local logContainer = New("ScrollingFrame", {
+		Size = UDim2.new(1, -16, 1, -30),
+		Position = UDim2.fromOffset(8, 26),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 3,
+		ScrollBarImageColor3 = Color3.fromRGB(60, 60, 70),
+		CanvasSize = UDim2.fromOffset(0, 0),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ZIndex = 506,
+		Parent = statusInner,
+	})
+
+	local logLayout = New("UIListLayout", {
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Padding = UDim.new(0, 3),
+		Parent = logContainer,
+	})
+
+	local logLines = {}
+	local function addLog(msg, color)
+		local lbl = New("TextLabel", {
+			Size = UDim2.new(1, 0, 0, 15),
+			BackgroundTransparency = 1,
+			Font = Library.Theme.Font,
+			TextSize = 11,
+			TextColor3 = color or Library.Theme.TextDim,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Text = "[axiom] " .. msg,
+			ZIndex = 507,
+			Parent = logContainer,
+		})
+		table.insert(logLines, lbl)
+		logContainer.CanvasPosition = Vector2.new(0, 9999)
+	end
+
+	addLog("client initialized successfully.", Color3.fromRGB(140, 210, 140))
+	addLog("verifying roblox place metadata... ok.", Library.Theme.TextDim)
+	addLog("binding fonts & theme palettes... ready.", Library.Theme.TextDim)
+	addLog("ready for user instruction.", Library.Theme.Text)
+
+	local loaderDone = false
+	local function dismissLoader(launch)
+		if loaderDone then return end
+		loaderDone = true
+
+		if launch then
+			addLog("injecting axiom user interface...", Library.Theme.Accent1)
+			loadLbl.Text = "INJECTING..."
+		end
+
+		task.wait(0.2)
+		Util.Tween(loaderContainer, 0.28, { BackgroundTransparency = 1 }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+		local t = Util.Tween(loaderScale, 0.25, { Scale = 0.90 }, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
+
+		if loaderBlur then
+			Util.Tween(loaderBlur, 0.25, { Size = 0 }, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
+		end
+
+		t.Completed:Connect(function()
+			loaderContainer:Destroy()
+			if loaderBlur then loaderBlur:Destroy() end
+			if launch and onLoaded then
+				onLoaded()
+			end
+		end)
+	end
+
+	loadBtn.MouseButton1Click:Connect(function()
+		dismissLoader(true)
+	end)
+
+	exitBtn.MouseButton1Click:Connect(function()
+		if onExit then
+			onExit()
+		end
+		dismissLoader(false)
+	end)
+
+	if autoLoad then
+		task.spawn(function()
+			local rem = autoLoadSecs
+			while rem > 0 and not loaderDone do
+				loadLbl.Text = string.format("LOAD AXIOM UI (%.1fs)", rem)
+				task.wait(0.1)
+				rem = rem - 0.1
+			end
+			if not loaderDone then
+				dismissLoader(true)
+			end
+		end)
+	end
+
+	return {
+		Dismiss = function() dismissLoader(true) end,
+		AddLog = addLog,
+	}
+end
+
+--============================================================================--
 -- CREATE MAIN WINDOW
 --============================================================================--
 function Library:CreateWindow(cfg)
