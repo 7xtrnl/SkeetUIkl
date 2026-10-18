@@ -1363,11 +1363,11 @@ end)
 		cam.CFrame = CFrame.lookAt(Vector3.new(0, 0, camDist), Vector3.zero)
 		vp.CurrentCamera = cam
 
-		-- Clean Skeet-Style 3-layer Bounding Box (centered on mannequin)
+		-- Dynamic Skeet-Style 3-layer Bounding Box driven by 3D-to-2D projection
 		local espBox = New("Frame", {
 			Size = UDim2.fromOffset(106, 172),
-			Position = UDim2.fromScale(0.5, 0.5),
-			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(0, 0),
+			AnchorPoint = Vector2.new(0, 0),
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			ZIndex = 65,
@@ -1431,7 +1431,7 @@ end)
 			Parent = espBox,
 		})
 
-		-- Health Bar: Vertical bar on the left
+		-- Health Bar: Vertical bar on the left with black outline
 		local healthBarBg = New("Frame", {
 			Size = UDim2.new(0, 3, 1, 0),
 			Position = UDim2.new(0, -6, 0, 0),
@@ -1484,18 +1484,109 @@ end)
 			Dist = distLbl,
 		}
 
-		-- ZERO-LAG CAMERA ORBIT & LIVE FEATURE SYNC
+		-- Cache model part visual bounds corners for projection
+		local cachedPartCorners = {}
+		for _, part in ipairs(rigClone:GetDescendants()) do
+			if part:IsA("BasePart") and part.Transparency < 0.95 and part.Size.Magnitude < 80 then
+				local sz = part.Size * 0.5
+				local pcf = part.CFrame
+				local localCorners = {
+					Vector3.new( sz.X,  sz.Y,  sz.Z),
+					Vector3.new( sz.X,  sz.Y, -sz.Z),
+					Vector3.new( sz.X, -sz.Y,  sz.Z),
+					Vector3.new( sz.X, -sz.Y, -sz.Z),
+					Vector3.new(-sz.X,  sz.Y,  sz.Z),
+					Vector3.new(-sz.X,  sz.Y, -sz.Z),
+					Vector3.new(-sz.X, -sz.Y,  sz.Z),
+					Vector3.new(-sz.X, -sz.Y, -sz.Z),
+				}
+				for _, lc in ipairs(localCorners) do
+					table.insert(cachedPartCorners, pcf:PointToWorldSpace(lc))
+				end
+			end
+		end
+		if #cachedPartCorners == 0 then
+			local hsz = visualSize * 0.5
+			cachedPartCorners = {
+				Vector3.new( hsz.X,  hsz.Y,  hsz.Z),
+				Vector3.new( hsz.X,  hsz.Y, -hsz.Z),
+				Vector3.new( hsz.X, -hsz.Y,  hsz.Z),
+				Vector3.new( hsz.X, -hsz.Y, -hsz.Z),
+				Vector3.new(-hsz.X,  hsz.Y,  hsz.Z),
+				Vector3.new(-hsz.X,  hsz.Y, -hsz.Z),
+				Vector3.new(-hsz.X, -hsz.Y,  hsz.Z),
+				Vector3.new(-hsz.X, -hsz.Y, -hsz.Z),
+			}
+		end
+
+		-- ZERO-LAG 3D XYZ ROTATION ORBIT & LIVE BOUNDING BOX PROJECTION
+		local hpAnimTime = 0
 		renderConn = RunService.RenderStepped:Connect(function(dt)
 			if Library.Unloaded or not mannequin.Parent or not outer.Parent then
 				if renderConn then renderConn:Disconnect() renderConn = nil end
 				return
 			end
-			spin = (spin + dt * 0.5) % (math.pi * 2)
+			spin = (spin + dt * 0.65) % (math.pi * 2)
+			hpAnimTime = hpAnimTime + dt
 
-			-- Rotate ONLY camera around origin (0, 0, 0) — 60+ FPS, ZERO physics overhead!
-			local camRot = CFrame.Angles(0, spin + manualYaw, 0) * CFrame.Angles(math.rad(manualPitch), 0, 0)
+			-- Full 3D Multi-Axis (X, Y, Z) smooth continuous rotation
+			local yaw = spin + manualYaw
+			local pitch = math.rad(manualPitch) + math.sin(spin * 0.75) * math.rad(14)
+			local roll = math.sin(spin * 0.5) * math.rad(8)
+
+			local camRot = CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, 0) * CFrame.Angles(0, 0, roll)
 			local camPos = (camRot * CFrame.new(0, 0, camDist)).Position
-			cam.CFrame = CFrame.lookAt(camPos, Vector3.zero)
+			cam.CFrame = CFrame.lookAt(camPos, Vector3.zero, camRot.UpVector)
+
+			-- Project 3D Model Corners into Viewport 2D Screen Space
+			local viewW = mannequin.AbsoluteSize.X
+			local viewH = mannequin.AbsoluteSize.Y
+			if viewW > 10 and viewH > 10 then
+				local camCF = cam.CFrame
+				local fov = math.rad(cam.FieldOfView)
+				local tanHalfFov = math.tan(fov * 0.5)
+				local aspectRatio = viewW / viewH
+
+				local minX, maxX = math.huge, -math.huge
+				local minY, maxY = math.huge, -math.huge
+
+				for _, wPos in ipairs(cachedPartCorners) do
+					local camPoint = camCF:PointToObjectSpace(wPos)
+					local depth = -camPoint.Z
+					if depth > 0.01 then
+						local normY = camPoint.Y / (depth * tanHalfFov)
+						local normX = camPoint.X / (depth * tanHalfFov * aspectRatio)
+
+						local px = (normX + 1) * 0.5 * viewW
+						local py = (1 - normY) * 0.5 * viewH
+
+						if px < minX then minX = px end
+						if px > maxX then maxX = px end
+						if py < minY then minY = py end
+						if py > maxY then maxY = py end
+					end
+				end
+
+				if maxX > minX and maxY > minY then
+					local padX = 3
+					local padY = 3
+					local boxW = math.clamp((maxX - minX) + (padX * 2), 24, viewW)
+					local boxH = math.clamp((maxY - minY) + (padY * 2), 32, viewH)
+					local boxX = math.clamp(minX - padX, 0, viewW - boxW)
+					local boxY = math.clamp(minY - padY, 0, viewH - boxH)
+
+					espBox.Position = UDim2.fromOffset(math.floor(boxX + 0.5), math.floor(boxY + 0.5))
+					espBox.Size = UDim2.fromOffset(math.floor(boxW + 0.5), math.floor(boxH + 0.5))
+				end
+			end
+
+			-- Dynamic health bar animation: cycles smoothly between low (red) and high (green)
+			local animatedHp = 0.5 + 0.48 * math.sin(hpAnimTime * 2.2)
+			healthBarFill.Size = UDim2.new(1, 0, animatedHp, 0)
+
+			-- Smooth Hue fade from Red (0°) at 0% HP to Bright Green (120°) at 100% HP
+			local hue = (animatedHp * 0.33) -- 0.0 (pure red) -> 0.33 (pure green)
+			healthBarFill.BackgroundColor3 = Color3.fromHSV(hue, 0.88, 0.95)
 
 			-- Live sync with menu flags (automatically reflects toggle & colorpicker changes!)
 			if Library.Flags then
@@ -2170,6 +2261,63 @@ function Library:CreateWindow(cfg)
 		
 		-- Slowly rotate the gradient for extra movement
 		bgGradient.Rotation = 90 + math.sin(bgAnimationTime * 0.5) * 15
+	end))
+
+	-- Ambient Particle Dots Canvas (floating celestial particle grid)
+	local dotsContainer = New("Frame", {
+		Name = "ParticleDotsCanvas",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		ZIndex = 2,
+		ClipsDescendants = true,
+		Parent = animBg,
+	})
+
+	local particleDots = {}
+	local dotCount = 42
+	for i = 1, dotCount do
+		local size = (i % 3 == 0 and 3) or (i % 2 == 0 and 2) or 1
+		local dot = New("Frame", {
+			Size = UDim2.fromOffset(size, size),
+			Position = UDim2.new(math.random(), 0, math.random(), 0),
+			BackgroundColor3 = (i % 4 == 0 and Library.Theme.Accent1) or Color3.fromRGB(200, 215, 230),
+			BackgroundTransparency = 0.35 + (math.random() * 0.45),
+			BorderSizePixel = 0,
+			ZIndex = 2,
+			Parent = dotsContainer,
+		})
+		if size > 1 then
+			New("UICorner", { CornerRadius = UDim.new(1, 0), Parent = dot })
+		end
+		table.insert(particleDots, {
+			Obj = dot,
+			X = math.random(),
+			Y = math.random(),
+			SpeedX = (math.random() - 0.5) * 0.018,
+			SpeedY = -0.012 - (math.random() * 0.024),
+			BaseAlpha = dot.BackgroundTransparency,
+			PulseOffset = math.random() * math.pi * 2,
+			IsAccent = (i % 4 == 0),
+		})
+	end
+
+	table.insert(Library.Connections, RunService.RenderStepped:Connect(function(dt)
+		if Library.Unloaded or not dotsContainer.Parent then return end
+		local now = os.clock()
+		for _, p in ipairs(particleDots) do
+			p.X = (p.X + p.SpeedX * dt) % 1
+			p.Y = p.Y + p.SpeedY * dt
+			if p.Y < -0.02 then
+				p.Y = 1.02
+				p.X = math.random()
+			end
+			p.Obj.Position = UDim2.new(p.X, 0, p.Y, 0)
+			local alpha = math.clamp(p.BaseAlpha + math.sin(now * 2 + p.PulseOffset) * 0.18, 0.2, 0.9)
+			p.Obj.BackgroundTransparency = alpha
+			if p.IsAccent then
+				p.Obj.BackgroundColor3 = Library.Theme.Accent1
+			end
+		end
 	end))
 
 	Util.AddSkeetGradientBar(winInner, 3)
