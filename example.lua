@@ -26,17 +26,19 @@ SettingsManager.SaveManager:SetLibrary(Library)
 SettingsManager.ThemeManager:SetLibrary(Library)
 SettingsManager.SaveManager:SetFolder("AxiomConfigs")
 
---══════════════════════════ MAIN WINDOW ═══════════════════════════
-local Window = Library:CreateWindow({
-	Title = "axiom | feature test",
-	Size = UDim2.fromOffset(720, 520),
-})
+--══════════════════════════ SKEETUI AUTHENTIC PRE-LOADER ═══════════════════════════
+-- Interactive launcher showing Place metadata, thumbnail, account info & diagnostics
+local function BuildMenu()
+	local Window = Library:CreateWindow({
+		Title = "axiom | feature test",
+		Size = UDim2.fromOffset(720, 520),
+	})
 
-local CombatTab  = Window:AddTab("Combat",  Library.Icons.Swords)
-local VisualsTab = Window:AddTab("Visuals", Library.Icons.Eye)
-local MiscTab    = Window:AddTab("Misc",    Library.Icons.Sliders)
-local TestTab    = Window:AddTab("Components", Library.Icons.Layers)
-local SettingsTab= Window:AddTab("Config",  Library.Icons.Palette)
+	local CombatTab  = Window:AddTab("Combat",  Library.Icons.Swords)
+	local VisualsTab = Window:AddTab("Visuals", Library.Icons.Eye)
+	local MiscTab    = Window:AddTab("Misc",    Library.Icons.Sliders)
+	local TestTab    = Window:AddTab("Components", Library.Icons.Layers)
+	local SettingsTab= Window:AddTab("Config",  Library.Icons.Palette)
 
 --══════════════════════════ COMBAT — GEAR SETTINGS SHOWCASE ═══════════════════════════
 local aimGroup = CombatTab:AddGroupbox({ Title = "Aimbot", Side = "left" })
@@ -117,9 +119,10 @@ espGroup:AddToggle({
 		{ Type = "Toggle",   Text = "hide teammates", Default = false, Flag = "esp_hideteam" },
 	},
 })
-espGroup:AddToggle({ Text = "Box",         Default = true,  Flag = "esp_box" })
+espGroup:AddToggle({ Text = "Box",         Default = true,  Flag = "esp_box" }):AddColorpicker({ Text = "Box Color", Default = Color3.fromRGB(168, 219, 95), Flag = "esp_tracer_col" })
 espGroup:AddToggle({ Text = "Name",        Default = true,  Flag = "esp_name" })
 espGroup:AddToggle({ Text = "Health",      Default = true,  Flag = "esp_health" })
+espGroup:AddToggle({ Text = "Distance",    Default = true,  Flag = "esp_distance" })
 espGroup:AddToggle({ Text = "Tracers",     Default = false, Flag = "esp_tracers" })
 
 -- Toggle with inline colorpicker + keybind (both attach next to the toggle)
@@ -266,7 +269,7 @@ Library:CreateKeybindList()
 -- EXPERIMENTAL: ESP Preview widget (drag + lock + live flag binding)
 -- Remove this block to disable it cleanly.
 do
-local EspPreview = Library:CreateEspPreview({ Title = "esp preview", Width = 220, Height = 260 })
+local EspPreview = Library:CreateEspPreview({ Title = "esp preview", Width = 220, Height = 260, ModelId = 14622192591 })
 local function refreshPreview()
 EspPreview:Set({
 Box = Library.Flags.esp_box,
@@ -292,11 +295,30 @@ Library.OnUnload = function()
 	print("[Axiom] feature-test unloaded!")
 end
 
-SettingsManager.SaveManager:CheckAutoload()
+	SettingsManager.SaveManager:CheckAutoload()
 
-Library:Notify({
-	Title = "axiom",
-	Text = "feature test loaded! press insert to toggle menu. look for the gear icons.",
-	Duration = 5,
-	Type = "Success",
+	Library:Notify({
+		Title = "axiom",
+		Text = "feature test loaded! press insert to toggle menu. look for the gear icons.",
+		Duration = 5,
+		Type = "Success",
+	})
+end
+
+-- Launch through the Skeet-style Game Info Pre-Loader
+Library:CreateLoader({
+	Title = "Axiom Client",
+	SubTitle = "Skeet Edition",
+	AutoLoad = false,
+	OnLoaded = function()
+		BuildMenu()
+	end,
+	OnExit = function()
+		Library:Notify({
+			Title = "axiom",
+			Text = "loader dismissed safely.",
+			Duration = 3,
+			Type = "Info",
+		})
+	end
 })
