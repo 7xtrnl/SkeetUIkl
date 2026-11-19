@@ -1363,7 +1363,8 @@ end)
 		cam.CFrame = CFrame.lookAt(Vector3.new(0, 0, camDist), Vector3.zero)
 		vp.CurrentCamera = cam
 
-		-- Dynamic Skeet-Style 3-layer Bounding Box driven by 3D-to-2D projection
+		-- Dynamic Skeet & LuckyHub Style ESP Elements driven by 3D-to-2D projection
+		-- TargetHolder
 		local espBox = New("Frame", {
 			Size = UDim2.fromOffset(106, 172),
 			Position = UDim2.fromOffset(0, 0),
@@ -1372,6 +1373,33 @@ end)
 			BorderSizePixel = 0,
 			ZIndex = 65,
 			Parent = mannequin,
+		})
+
+		-- BoxGlow (9-slice box glow matching esp (1).txt)
+		local boxGlow = New("ImageLabel", {
+			Image = "rbxassetid://110204605000367",
+			ScaleType = Enum.ScaleType.Slice,
+			SliceCenter = Rect.new(Vector2.new(21, 21), Vector2.new(79, 79)),
+			Position = UDim2.fromOffset(-21, -21),
+			Size = UDim2.new(1, 42, 1, 42),
+			BackgroundTransparency = 1,
+			ImageTransparency = 0.65,
+			BorderSizePixel = 0,
+			ZIndex = 64,
+			Visible = true,
+			Parent = espBox,
+		})
+		local boxGlowGrad = New("UIGradient", {
+			Rotation = 90,
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(216, 126, 157)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(216, 126, 157)),
+			}),
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.75),
+				NumberSequenceKeypoint.new(1, 0.75),
+			}),
+			Parent = boxGlow,
 		})
 
 		-- Outer black outline (1px)
@@ -1392,7 +1420,7 @@ end)
 			Parent = espBox,
 		})
 		local bboxStroke = New("UIStroke", {
-			Color = Library.Theme.Accent1,
+			Color = Color3.fromRGB(216, 126, 157),
 			Thickness = 1,
 			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 			Parent = bboxMain,
@@ -1414,74 +1442,343 @@ end)
 			Parent = bboxInner,
 		})
 
-		-- Name: Centered on top of box with dark shadow
+		-- Box Fill (from esp (1).txt: Color3.fromRGB(216, 126, 157), transparency gradient 1 to 0.5)
+		local boxFill = New("Frame", {
+			Size = UDim2.fromScale(1, 1),
+			Position = UDim2.fromOffset(0, 0),
+			BackgroundColor3 = Color3.fromRGB(216, 126, 157),
+			BackgroundTransparency = 0,
+			BorderSizePixel = 0,
+			ZIndex = 65,
+			Visible = true,
+			Parent = espBox,
+		})
+		local boxFillGrad = New("UIGradient", {
+			Rotation = 90,
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(216, 126, 157)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(216, 126, 157)),
+			}),
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(1, 0.5),
+			}),
+			Parent = boxFill,
+		})
+
+		-- Holders matching esp (1).txt structure:
+		-- TopHolder (Name)
+		local topHolder = New("Frame", {
+			Size = UDim2.new(1, 4, 0, 0),
+			Position = UDim2.new(0, -2, 0, -5),
+			AnchorPoint = Vector2.new(0, 1),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			ZIndex = 68,
+			Parent = espBox,
+		})
+		New("UIListLayout", {
+			VerticalAlignment = Enum.VerticalAlignment.Bottom,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			Padding = UDim.new(0, 3),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Parent = topHolder,
+		})
+		local topTextHolder = New("Frame", {
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Parent = topHolder,
+		})
+		New("UIListLayout", {
+			VerticalAlignment = Enum.VerticalAlignment.Bottom,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			Padding = UDim.new(0, 0),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Parent = topTextHolder,
+		})
+		New("UIPadding", {
+			PaddingBottom = UDim.new(0, 2),
+			Parent = topTextHolder,
+		})
+
 		local nameLbl = New("TextLabel", {
-			Size = UDim2.new(1, 20, 0, 12),
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 0, -4),
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			AnchorPoint = Vector2.new(0, 1),
 			BackgroundTransparency = 1,
 			Font = Library.Theme.FontBold,
-			TextSize = 11,
-			TextColor3 = Color3.fromRGB(245, 245, 245),
+			TextSize = 12,
+			TextColor3 = Color3.fromRGB(255, 255, 255),
 			TextStrokeColor3 = Color3.fromRGB(0, 0, 0),
 			TextStrokeTransparency = 0,
 			Text = "springtrap",
+			TextXAlignment = Enum.TextXAlignment.Center,
 			Visible = true,
+			ZIndex = 68,
+			Parent = topTextHolder,
+		})
+
+		-- BottomHolder (Distance, Weapon, ArmorBar)
+		local bottomHolder = New("Frame", {
+			Size = UDim2.new(1, 4, 0, 0),
+			Position = UDim2.new(0, -2, 1, 3),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
 			ZIndex = 68,
 			Parent = espBox,
 		})
+		New("UIListLayout", {
+			Padding = UDim.new(0, 1),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Parent = bottomHolder,
+		})
 
-		-- Health Bar: Vertical bar on the left with black outline
+		-- ArmorBar in BottomHolder
+		local armorBarHolder = New("Frame", {
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			LayoutOrder = 1,
+			Visible = true,
+			Parent = bottomHolder,
+		})
+		New("UIListLayout", {
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			Padding = UDim.new(0, 1),
+			VerticalAlignment = Enum.VerticalAlignment.Bottom,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Parent = armorBarHolder,
+		})
+		New("UIPadding", {
+			PaddingTop = UDim.new(0, 2),
+			Parent = armorBarHolder,
+		})
+		local armorBarOutline = New("Frame", {
+			Size = UDim2.new(1, 0, 0, 2),
+			BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+			BorderSizePixel = 0,
+			ZIndex = 68,
+			Parent = armorBarHolder,
+		})
+		local armorBarFill = New("Frame", {
+			Size = UDim2.new(0.85, 0, 1, 0),
+			BackgroundColor3 = Color3.fromRGB(52, 131, 235),
+			BorderSizePixel = 0,
+			ZIndex = 69,
+			Parent = armorBarOutline,
+		})
+
+		local bottomTextHolder = New("Frame", {
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			LayoutOrder = 2,
+			Parent = bottomHolder,
+		})
+		New("UIListLayout", {
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			Padding = UDim.new(0, 0),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Parent = bottomTextHolder,
+		})
+		New("UIPadding", {
+			PaddingTop = UDim.new(0, 2),
+			Parent = bottomTextHolder,
+		})
+
+		-- Distance label
+		local distLbl = New("TextLabel", {
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			AnchorPoint = Vector2.new(0, 1),
+			BackgroundTransparency = 1,
+			Font = Library.Theme.Font,
+			TextSize = 12,
+			TextColor3 = Color3.fromRGB(255, 255, 255),
+			TextStrokeColor3 = Color3.fromRGB(0, 0, 0),
+			TextStrokeTransparency = 0,
+			Text = "82st",
+			TextXAlignment = Enum.TextXAlignment.Center,
+			Visible = true,
+			ZIndex = 68,
+			Parent = bottomTextHolder,
+		})
+
+		-- Weapon label
+		local weaponLbl = New("TextLabel", {
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			AnchorPoint = Vector2.new(0, 1),
+			BackgroundTransparency = 1,
+			Font = Library.Theme.Font,
+			TextSize = 12,
+			TextColor3 = Color3.fromRGB(255, 255, 255),
+			TextStrokeColor3 = Color3.fromRGB(0, 0, 0),
+			TextStrokeTransparency = 0,
+			Text = "axe",
+			TextXAlignment = Enum.TextXAlignment.Center,
+			Visible = true,
+			ZIndex = 68,
+			Parent = bottomTextHolder,
+		})
+
+		-- LeftHolder (HealthBar)
+		local leftHolder = New("Frame", {
+			Size = UDim2.new(0, 0, 1, 4),
+			Position = UDim2.new(0, -4, 0, -2),
+			AnchorPoint = Vector2.new(1, 0),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			ZIndex = 68,
+			Parent = espBox,
+		})
+		New("UIPadding", {
+			PaddingRight = UDim.new(0, 1),
+			Parent = leftHolder,
+		})
+		New("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Left,
+			Padding = UDim.new(0, 5),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Parent = leftHolder,
+		})
+		local leftBarHolder = New("Frame", {
+			Size = UDim2.new(0, 0, 1, 0),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Visible = true,
+			Parent = leftHolder,
+		})
+		New("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Right,
+			Padding = UDim.new(0, 1),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Parent = leftBarHolder,
+		})
+
 		local healthBarBg = New("Frame", {
-			Size = UDim2.new(0, 3, 1, 0),
-			Position = UDim2.new(0, -6, 0, 0),
-			BackgroundColor3 = Color3.fromRGB(15, 15, 18),
+			Size = UDim2.new(0, 2, 1, 0),
+			BackgroundColor3 = Color3.fromRGB(0, 0, 0),
 			BorderSizePixel = 0,
 			Visible = true,
 			ZIndex = 68,
-			Parent = espBox,
-		})
-		New("UIStroke", {
-			Color = Color3.fromRGB(0, 0, 0),
-			Thickness = 1,
-			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-			Parent = healthBarBg,
+			Parent = leftBarHolder,
 		})
 		local healthBarFill = New("Frame", {
 			Size = UDim2.new(1, 0, 0.72, 0),
 			AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.new(0, 0, 1, 0),
-			BackgroundColor3 = Color3.fromRGB(80, 225, 80),
+			BackgroundColor3 = Color3.fromRGB(131, 245, 78),
 			BorderSizePixel = 0,
 			ZIndex = 69,
 			Parent = healthBarBg,
 		})
+		local healthGrad = New("UIGradient", {
+			Rotation = 90,
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(131, 245, 78)),
+				ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 0)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(252, 71, 77)),
+			}),
+			Parent = healthBarFill,
+		})
 
-		-- Distance: Centered under box
-		local distLbl = New("TextLabel", {
-			Size = UDim2.new(1, 20, 0, 10),
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 1, 3),
+		local healthText = New("TextLabel", {
+			Size = UDim2.new(0, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.XY,
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(0, -3, 0.28, 0),
 			BackgroundTransparency = 1,
 			Font = Library.Theme.Font,
-			TextSize = 9,
-			TextColor3 = Color3.fromRGB(195, 195, 200),
+			TextSize = 10,
+			TextColor3 = Color3.fromRGB(255, 255, 255),
 			TextStrokeColor3 = Color3.fromRGB(0, 0, 0),
 			TextStrokeTransparency = 0,
-			Text = "82m",
+			Text = "72",
 			Visible = true,
+			ZIndex = 70,
+			Parent = healthBarBg,
+		})
+
+		-- RightHolder (Flags)
+		local rightHolder = New("Frame", {
+			Size = UDim2.new(0, 0, 1, 4),
+			Position = UDim2.new(1, 8, 0, -2),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
 			ZIndex = 68,
 			Parent = espBox,
+		})
+		New("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Left,
+			Padding = UDim.new(0, 2),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Parent = rightHolder,
+		})
+		local rightTextHolder = New("Frame", {
+			Size = UDim2.new(0, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.XY,
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			LayoutOrder = 2,
+			Parent = rightHolder,
+		})
+		New("UIListLayout", {
+			HorizontalAlignment = Enum.HorizontalAlignment.Left,
+			Padding = UDim.new(0, 0),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Parent = rightTextHolder,
+		})
+		New("UIPadding", {
+			PaddingTop = UDim.new(0, -3),
+			Parent = rightTextHolder,
+		})
+		local flagsLbl = New("TextLabel", {
+			Size = UDim2.new(0, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.XY,
+			AnchorPoint = Vector2.new(0, 1),
+			BackgroundTransparency = 1,
+			Font = Library.Theme.Font,
+			TextSize = 12,
+			TextColor3 = Color3.fromRGB(255, 255, 255),
+			TextStrokeColor3 = Color3.fromRGB(0, 0, 0),
+			TextStrokeTransparency = 0,
+			Text = "moving\njumping",
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Visible = true,
+			ZIndex = 68,
+			Parent = rightTextHolder,
 		})
 
 		-- Store refs for flag binding
 		self.Boxes = {
 			BBox = espBox,
 			BBoxStroke = bboxStroke,
+			BBoxGlow = boxGlow,
+			BBoxGlowGrad = boxGlowGrad,
+			BBoxFill = boxFill,
+			BBoxFillGrad = boxFillGrad,
 			Name = nameLbl,
 			HealthBg = healthBarBg,
 			HealthFill = healthBarFill,
+			HealthText = healthText,
 			Dist = distLbl,
+			Weapon = weaponLbl,
+			Flags = flagsLbl,
+			ArmorBg = armorBarHolder,
+			ArmorFill = armorBarFill,
 		}
 
 		-- Cache model part visual bounds corners for projection
@@ -1583,20 +1880,43 @@ end)
 			-- Dynamic health bar animation: cycles smoothly between low (red) and high (green)
 			local animatedHp = 0.5 + 0.48 * math.sin(hpAnimTime * 2.2)
 			healthBarFill.Size = UDim2.new(1, 0, animatedHp, 0)
+			healthText.Text = tostring(math.floor(animatedHp * 100))
+			healthText.Position = UDim2.new(0, -3, 1 - animatedHp, 0)
+			healthText.Visible = (animatedHp < 0.98)
 
 			-- Smooth Hue fade from Red (0°) at 0% HP to Bright Green (120°) at 100% HP
 			local hue = (animatedHp * 0.33) -- 0.0 (pure red) -> 0.33 (pure green)
 			healthBarFill.BackgroundColor3 = Color3.fromHSV(hue, 0.88, 0.95)
 
+			-- Dynamic Armor Bar animation
+			local animatedArmor = 0.5 + 0.45 * math.cos(hpAnimTime * 1.8)
+			armorBarFill.Size = UDim2.new(animatedArmor, 0, 1, 0)
+
 			-- Live sync with menu flags (automatically reflects toggle & colorpicker changes!)
 			if Library.Flags then
-				if Library.Flags.esp_box ~= nil then espBox.Visible = (Library.Flags.esp_box == true) end
+				if Library.Flags.esp_box ~= nil then
+					espBox.Visible = (Library.Flags.esp_box == true)
+				end
 				if Library.Flags.esp_name ~= nil then nameLbl.Visible = (Library.Flags.esp_name == true) end
-				if Library.Flags.esp_health ~= nil then healthBarBg.Visible = (Library.Flags.esp_health == true) end
+				if Library.Flags.esp_health ~= nil then leftBarHolder.Visible = (Library.Flags.esp_health == true) end
 				if Library.Flags.esp_distance ~= nil then distLbl.Visible = (Library.Flags.esp_distance == true) end
+				if Library.Flags.esp_weapon ~= nil then weaponLbl.Visible = (Library.Flags.esp_weapon == true) end
+				if Library.Flags.esp_flags ~= nil then flagsLbl.Visible = (Library.Flags.esp_flags == true) end
+				if Library.Flags.esp_armor ~= nil then armorBarHolder.Visible = (Library.Flags.esp_armor == true) end
+				if Library.Flags.esp_glow ~= nil then boxGlow.Visible = (Library.Flags.esp_glow == true) end
+				if Library.Flags.esp_fill ~= nil then boxFill.Visible = (Library.Flags.esp_fill == true) end
+
 				local curCol = Library.Flags.esp_tracer_col or Library.Theme.Accent1
 				if curCol then
 					bboxStroke.Color = curCol
+					boxGlowGrad.Color = ColorSequence.new({
+						ColorSequenceKeypoint.new(0, curCol),
+						ColorSequenceKeypoint.new(1, curCol),
+					})
+					boxFillGrad.Color = ColorSequence.new({
+						ColorSequenceKeypoint.new(0, curCol),
+						ColorSequenceKeypoint.new(1, curCol),
+					})
 				end
 			end
 		end)
@@ -1618,53 +1938,94 @@ end)
 		if boxes then
 			if flagState.Box ~= nil then boxes.BBox.Visible = flagState.Box == true end
 			if flagState.Name ~= nil then boxes.Name.Visible = flagState.Name == true end
-			if flagState.Health ~= nil then boxes.HealthBg.Visible = flagState.Health == true end
+			if flagState.Health ~= nil then boxes.HealthBg.Parent.Visible = flagState.Health == true end
 			if flagState.Distance ~= nil then boxes.Dist.Visible = flagState.Distance == true end
+			if flagState.Weapon ~= nil then boxes.Weapon.Visible = flagState.Weapon == true end
+			if flagState.Flags ~= nil then boxes.Flags.Visible = flagState.Flags == true end
+			if flagState.Armor ~= nil then boxes.ArmorBg.Visible = flagState.Armor == true end
+			if flagState.Glow ~= nil then boxes.BBoxGlow.Visible = flagState.Glow == true end
+			if flagState.Fill ~= nil then boxes.BBoxFill.Visible = flagState.Fill == true end
+
 			if flagState.ShowName then boxes.Name.Text = tostring(flagState.ShowName) end
 			if flagState.ShowDist then boxes.Dist.Text = tostring(flagState.ShowDist) end
+			if flagState.ShowWeapon then boxes.Weapon.Text = tostring(flagState.ShowWeapon) end
+			if flagState.ShowFlags then boxes.Flags.Text = tostring(flagState.ShowFlags) end
+
 			if flagState.HealthValue then
-				boxes.HealthFill.Size = UDim2.new(1, 0, math.clamp(flagState.HealthValue, 0, 1), 0)
+				local val = math.clamp(flagState.HealthValue, 0, 1)
+				boxes.HealthFill.Size = UDim2.new(1, 0, val, 0)
+				boxes.HealthText.Text = tostring(math.floor(val * 100))
+				boxes.HealthText.Position = UDim2.new(0, -3, 1 - val, 0)
+				boxes.HealthText.Visible = (val < 0.98)
+			end
+			if flagState.ArmorValue then
+				boxes.ArmorFill.Size = UDim2.new(math.clamp(flagState.ArmorValue, 0, 1), 0, 1, 0)
 			end
 			if flagState.Color then
 				boxes.BBoxStroke.Color = flagState.Color
+				if boxes.BBoxGlowGrad then
+					boxes.BBoxGlowGrad.Color = ColorSequence.new({
+						ColorSequenceKeypoint.new(0, flagState.Color),
+						ColorSequenceKeypoint.new(1, flagState.Color),
+					})
+				end
+				if boxes.BBoxFillGrad then
+					boxes.BBoxFillGrad.Color = ColorSequence.new({
+						ColorSequenceKeypoint.new(0, flagState.Color),
+						ColorSequenceKeypoint.new(1, flagState.Color),
+					})
+				end
 			end
 		end
 	end
 
 -- Drag on header, lock prevents it
 local dragging, dragStart, startPos
-header.InputBegan:Connect(function(input)
-if input.UserInputType == Enum.UserInputType.MouseButton1 and not locked then
-dragging = true
-dragStart = input.Position
-startPos = outer.Position
+local function onDragStart(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 and not locked then
+		dragging = true
+		dragStart = input.Position
+		startPos = outer.Position
+	end
 end
-end)
+header.InputBegan:Connect(onDragStart)
 table.insert(Library.Connections, UserInputService.InputChanged:Connect(function(input)
-if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
-local delta = input.Position - dragStart
-outer.Position = UDim2.fromOffset(startPos.X.Offset + delta.X, startPos.Y.Offset + delta.Y)
-end
+	if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+		local delta = input.Position - dragStart
+		outer.Position = UDim2.fromOffset(startPos.X.Offset + delta.X, startPos.Y.Offset + delta.Y)
+	end
 end))
-table.insert(Library.Connections, UserInputService.InputEnded:Connect(function(input)if input.UserInputType == Enum.UserInputType.MouseButton1 and dragging then
-			dragging = false
-			Library.Flags["__esppreview_pos"] = { X = outer.Position.X.Offset, Y = outer.Position.Y.Offset }
-		end
+table.insert(Library.Connections, UserInputService.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 and dragging then
+		dragging = false
+		Library.Flags["__esppreview_pos"] = { X = outer.Position.X.Offset, Y = outer.Position.Y.Offset }
+	end
 end))
 
--- Drag-to-rotate on the viewport (X = yaw, Y = pitch); adds to idle spin
+-- Drag-to-rotate / Pan on the viewport
+-- Left Click Drag: Rotates model (X = yaw horizontally, Y = pitch vertically, all directions)
+-- Right Click Drag: Drags preview window freely in every direction (horizontally and vertically)
 	if viewport then
 		local rotActive, rotStart, startYaw, startPitch = false, nil, 0, 0
+		local vpDragActive, vpDragStart, vpStartPos = false, nil, nil
+
 		viewport.InputBegan:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 then
 				rotActive = true
 				rotStart = input.Position
 				startYaw, startPitch = manualYaw, manualPitch
+			elseif input.UserInputType == Enum.UserInputType.MouseButton2 and not locked then
+				vpDragActive = true
+				vpDragStart = input.Position
+				vpStartPos = outer.Position
 			end
 		end)
 		viewport.InputEnded:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 then
 				rotActive = false
+			elseif input.UserInputType == Enum.UserInputType.MouseButton2 and vpDragActive then
+				vpDragActive = false
+				Library.Flags["__esppreview_pos"] = { X = outer.Position.X.Offset, Y = outer.Position.Y.Offset }
 			end
 		end)
 		table.insert(Library.Connections, UserInputService.InputChanged:Connect(function(input)
@@ -1672,18 +2033,21 @@ end))
 				local delta = input.Position - rotStart
 				manualYaw = startYaw + (delta.X * 0.01)
 				manualPitch = math.clamp(startPitch + (delta.Y * 0.01), -80, 80)
+			elseif vpDragActive and input.UserInputType == Enum.UserInputType.MouseMovement then
+				local delta = input.Position - vpDragStart
+				outer.Position = UDim2.fromOffset(vpStartPos.X.Offset + delta.X, vpStartPos.Y.Offset + delta.Y)
+			end
+		end))
+		table.insert(Library.Connections, UserInputService.InputEnded:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton2 and vpDragActive then
+				vpDragActive = false
+				Library.Flags["__esppreview_pos"] = { X = outer.Position.X.Offset, Y = outer.Position.Y.Offset }
 			end
 		end))
 	end
 
-	-- Draggable mannequin canvas (background drag = move whole panel)
-	mannequin.InputBegan:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton1 and not locked then
-dragging = true
-dragStart = input.Position
-startPos = outer.Position
-end
-end)
+	-- Draggable mannequin canvas (background drag = move whole panel horizontally and vertically in every direction)
+	mannequin.InputBegan:Connect(onDragStart)
 
 function self:Destroy()
 	if outer and outer.Parent then outer:Destroy() end
@@ -4100,17 +4464,18 @@ function Library:CreateWindow(cfg)
 					Parent = boxInner,
 				})
 
-				-- Smooth micro-indicator dot/check inside toggle
-				local checkIndicator = New("Frame", {
-					Size = state and UDim2.fromOffset(6, 6) or UDim2.fromOffset(0, 0),
+				-- Completely filled accent indicator (fills the boxInner when active)
+				local fillIndicator = New("Frame", {
+					Size = state and UDim2.fromScale(1, 1) or UDim2.fromScale(0, 0),
 					Position = UDim2.fromScale(0.5, 0.5),
 					AnchorPoint = Vector2.new(0.5, 0.5),
-					BackgroundColor3 = Color3.fromRGB(20, 20, 24),
-					BackgroundTransparency = state and 0.15 or 1,
+					BackgroundColor3 = Library.Theme.Accent1,
+					BackgroundTransparency = state and 0 or 1,
 					BorderSizePixel = 0,
 					ZIndex = 4,
 					Parent = boxInner,
 				})
+				Util.RegisterTheme(fillIndicator, "BackgroundColor3", "AccentColor")
 
 				local label = New("TextLabel", {
 					Size = UDim2.new(1, -22, 1, 0),
@@ -4165,7 +4530,7 @@ function Library:CreateWindow(cfg)
 
 					if val then
 						Util.Tween(boxInner, 0.16, { BackgroundColor3 = Library.Theme.Accent1 }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
-						Util.Tween(checkIndicator, 0.16, { Size = UDim2.fromOffset(6, 6), BackgroundTransparency = 0.15 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+						Util.Tween(fillIndicator, 0.16, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0 }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
 						-- Fill sweep: a quick accent flash that washes over the box when turning ON
 						do
 							local sweep = New("Frame", {
@@ -4207,7 +4572,7 @@ function Library:CreateWindow(cfg)
 						end)
 					else
 						Util.Tween(boxInner, 0.14, { BackgroundColor3 = offFill }, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
-						Util.Tween(checkIndicator, 0.14, { Size = UDim2.fromOffset(0, 0), BackgroundTransparency = 1 }, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
+						Util.Tween(fillIndicator, 0.14, { Size = UDim2.fromScale(0, 0), BackgroundTransparency = 1 }, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
 						Util.Tween(label, 0.14, { TextColor3 = Library.Theme.TextDim }, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
 					end
 
