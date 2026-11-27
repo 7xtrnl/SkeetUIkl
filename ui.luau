@@ -4506,7 +4506,7 @@ function Library:CreateWindow(cfg)
 					Parent = inlineHold,
 				})
 
-				local Toggle = { Value = state }
+				local Toggle = { Value = state, Active = state }
 
 			-- State-aware live repaint: ON toggles follow the accent, OFF stay
 			-- dark. The hard-border inner is registered to MainColor, so these
@@ -4526,6 +4526,7 @@ function Library:CreateWindow(cfg)
 
 				local function setToggle(val)
 					Toggle.Value = val
+					Toggle.Active = val
 					Library.Flags[flag] = val
 
 					if val then
@@ -4580,6 +4581,18 @@ function Library:CreateWindow(cfg)
 					callback(val)
 				end
 
+				-- Keybind activation flips only the feature state. The menu checkbox
+				-- stays checked as the feature's master switch, so the checkbox no
+				-- longer appears to turn itself off when a bound key is pressed.
+				local function setActive(val)
+					if not Toggle.Value then
+						Toggle.Active = false
+						return
+					end
+					Toggle.Active = val == true
+					callback(Toggle.Active)
+				end
+
 				local clickBtn = New("TextButton", {
 					Size = UDim2.new(1, -65, 1, 0),
 					BackgroundTransparency = 1,
@@ -4610,6 +4623,8 @@ function Library:CreateWindow(cfg)
 
 				function Toggle:Set(val) setToggle(val) end
 				function Toggle:Get() return Toggle.Value end
+				function Toggle:SetActive(val) setActive(val == true) end
+				function Toggle:GetActive() return Toggle.Active end
 
 				function Toggle:AddColorpicker(cpCfg)
 					cpCfg = cpCfg or {}
@@ -4621,8 +4636,8 @@ function Library:CreateWindow(cfg)
 				function Toggle:AddKeybind(kbCfg)
 					kbCfg = kbCfg or {}
 					local kbEl = createKeybindElement(inlineHold, kbCfg.Default or Enum.KeyCode.E, kbCfg.Mode or "Toggle", kbCfg.Flag or (flag .. "_Bind"), tText, function(newVal)
-						if newVal ~= nil then setToggle(newVal) end
-						return Toggle.Value
+						if newVal ~= nil then setActive(newVal) end
+						return Toggle.Active
 					end)
 					hookTooltip(kbEl, kbCfg.Description)
 					return Toggle
