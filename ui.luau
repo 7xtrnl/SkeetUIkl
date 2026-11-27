@@ -420,6 +420,7 @@ function Util.CreateHardBorder(parent, size, pos, bgTop, bgBottom, isMainWin)
 
 	if isMainWin then
 		Util.RegisterTheme(inner, "BackgroundColor3", "BackgroundColor")
+		Util.RegisterTheme(inner, "BackgroundColor3", "WindowColor")
 	else
 		Util.RegisterTheme(inner, "BackgroundColor3", "MainColor")
 	end
@@ -5588,9 +5589,14 @@ function Library:SetThemeColor(colorType, newColor)
 	elseif colorType == "MainColor" or colorType == "GroupTop" then
 		Library.CurrentTheme = Library.CurrentTheme or {}
 		Library.CurrentTheme.MainColor = newColor
+	elseif colorType == "WindowColor" then
+		Library.CurrentTheme = Library.CurrentTheme or {}
+		Library.CurrentTheme.WindowColor = newColor
+		Library.CurrentTheme.BackgroundColor = newColor
 	elseif colorType == "BackgroundColor" or colorType == "MainTop" then
 		Library.CurrentTheme = Library.CurrentTheme or {}
 		Library.CurrentTheme.BackgroundColor = newColor
+		Library.CurrentTheme.WindowColor = newColor
 	elseif colorType == "OutlineColor" or colorType == "OuterBorder" then
 		Library.CurrentTheme = Library.CurrentTheme or {}
 		Library.CurrentTheme.OutlineColor = newColor
@@ -5643,8 +5649,14 @@ function Library:SetThemeColor(colorType, newColor)
 		applyKey("AccentColor", newColor)
 		applyKey("Accent1", newColor)
 		applyKey("AccentDark", shade(newColor, 0.63))
+	elseif colorType == "WindowColor" then
+		applyKey("WindowColor", newColor)
+		applyKey("BackgroundColor", newColor)
+		applyKey("MainTop", newColor)
+		applyKey("MainBottom", shade(newColor, 0.56))
 	elseif colorType == "BackgroundColor" or colorType == "MainTop" then
 		applyKey("BackgroundColor", newColor)
+		applyKey("WindowColor", newColor)
 		applyKey("MainTop", newColor)
 		applyKey("MainBottom", shade(newColor, 0.56))
 	elseif colorType == "OutlineColor" or colorType == "OuterBorder" then
